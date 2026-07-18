@@ -623,6 +623,15 @@ void PredictionEngine::new_user_byte( char the_byte, const Framebuffer& fb )
   if ( display_preference == Never ) {
     return;
   }
+  /* The kitty keyboard protocol can report keys as escape sequences rather than
+     literal bytes.  When it does -- flag 0b1000, "report all keys as escape
+     codes" -- speculative local echo, which assumes typed bytes echo literally,
+     would mispredict, so suppress it.  Lighter flags (e.g. disambiguate) still
+     deliver printable text normally, so prediction stays on.  See the kitty
+     keyboard protocol "Progressive enhancement" flag bits. */
+  if ( fb.ds.get_keyboard_mode_flags() & 0x8 ) {
+    return;
+  }
   if ( display_preference == Experimental ) {
     prediction_epoch = confirmed_epoch;
   }

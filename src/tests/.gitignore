@@ -6,6 +6,7 @@
 /inpty
 /is-utf8-locale
 /terminal-emulation
+/prediction-engine
 /*.d/
 *.log
 *.trs

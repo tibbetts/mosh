@@ -1,3 +1,6 @@
+# prediction-engine links a source from ../frontend, which needs subdir-objects.
+AUTOMAKE_OPTIONS = subdir-objects
+
 EXTRA_DIST = \
 	hold-stdin print-exitstatus \
 	e2e-test e2e-test-server \
@@ -39,8 +42,8 @@ displaytests = \
 	unicode-later-combining.test \
 	window-resize.test
 
-check_PROGRAMS = ocb-aes encrypt-decrypt base64 nonce-incr inpty is-utf8-locale terminal-emulation
-TESTS = ocb-aes encrypt-decrypt base64 nonce-incr terminal-emulation local.test $(displaytests)
+check_PROGRAMS = ocb-aes encrypt-decrypt base64 nonce-incr inpty is-utf8-locale terminal-emulation prediction-engine
+TESTS = ocb-aes encrypt-decrypt base64 nonce-incr terminal-emulation prediction-engine local.test $(displaytests)
 XFAIL_TESTS = \
 	e2e-failure.test \
 	emulation-attributes-256color8.test
@@ -76,6 +79,14 @@ is_utf8_locale_LDADD = ../util/libmoshutil.a $(LIBUTIL)
 terminal_emulation_SOURCES = terminal-emulation.cc
 terminal_emulation_CPPFLAGS = -I$(top_srcdir)/ $(TINFO_CFLAGS)
 terminal_emulation_LDADD = ../terminal/libmoshterminal.a ../util/libmoshutil.a -lm $(TINFO_LIBS)
+
+# The PredictionEngine lives in the frontend and pulls in the full client
+# library stack, so this test links what mosh-client does.
+prediction_engine_SOURCES = prediction-engine.cc ../frontend/terminaloverlay.cc
+prediction_engine_CPPFLAGS = -I$(top_srcdir)/ $(TINFO_CFLAGS) $(protobuf_CFLAGS) $(CRYPTO_CFLAGS)
+prediction_engine_LDADD = ../network/libmoshnetwork.a ../crypto/libmoshcrypto.a \
+	../statesync/libmoshstatesync.a ../terminal/libmoshterminal.a ../util/libmoshutil.a \
+	../protobufs/libmoshprotos.a -lm $(TINFO_LIBS) $(protobuf_LIBS) $(CRYPTO_LIBS)
 
 clean-local: clean-local-check
 .PHONY: clean-local-check
