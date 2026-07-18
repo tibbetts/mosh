@@ -340,6 +340,12 @@ std::string Display::new_frame( bool initialized, const Framebuffer& last, const
     frame.append( tmp );
   }
 
+  /* has modifyOtherKeys changed? */
+  if ( ( !initialized ) || ( f.ds.modify_other_keys != frame.last_frame.ds.modify_other_keys ) ) {
+    snprintf( tmp, sizeof( tmp ), "\033[>4;%dm", f.ds.modify_other_keys );
+    frame.append( tmp );
+  }
+
   return frame.str;
 }
 

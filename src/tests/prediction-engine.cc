@@ -73,6 +73,27 @@ static void test_kitty_keyboard_suppresses_prediction( void )
   fatal_assert( prediction_wait_time( 8 ) == INT_MAX ); /* report-all-as-escape-codes: suppressed */
 }
 
+/* modifyOtherKeys level 2 formats all keys as escape sequences (no literal
+   echo), so prediction must be suppressed; level 1 still echoes text, so it
+   must not be. */
+static int prediction_wait_time_modkeys( int level )
+{
+  Overlay::PredictionEngine pe;
+  pe.set_display_preference( Overlay::PredictionEngine::Always );
+  Terminal::Framebuffer fb( 80, 24 );
+  fb.ds.modify_other_keys = level;
+  for ( char c = 'a'; c <= 'j'; c++ ) {
+    pe.new_user_byte( c, fb );
+  }
+  return pe.wait_time();
+}
+
+static void test_modify_other_keys_suppresses_prediction( void )
+{
+  fatal_assert( prediction_wait_time_modkeys( 1 ) != INT_MAX ); /* level 1: still predicts */
+  fatal_assert( prediction_wait_time_modkeys( 2 ) == INT_MAX ); /* level 2: suppressed */
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -81,6 +102,7 @@ int main( int argc, char* argv[] )
 
   try {
     test_kitty_keyboard_suppresses_prediction();
+    test_modify_other_keys_suppresses_prediction();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

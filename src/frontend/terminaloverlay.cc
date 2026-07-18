@@ -623,13 +623,13 @@ void PredictionEngine::new_user_byte( char the_byte, const Framebuffer& fb )
   if ( display_preference == Never ) {
     return;
   }
-  /* The kitty keyboard protocol can report keys as escape sequences rather than
-     literal bytes.  When it does -- flag 0b1000, "report all keys as escape
-     codes" -- speculative local echo, which assumes typed bytes echo literally,
-     would mispredict, so suppress it.  Lighter flags (e.g. disambiguate) still
-     deliver printable text normally, so prediction stays on.  See the kitty
-     keyboard protocol "Progressive enhancement" flag bits. */
-  if ( fb.ds.get_keyboard_mode_flags() & 0x8 ) {
+  /* The kitty keyboard protocol (flag 0b1000, "report all keys as escape
+     codes") and xterm's modifyOtherKeys level 2 both stop keys from echoing as
+     literal bytes, so speculative local echo -- which assumes literal echo --
+     would mispredict; suppress it then.  Lighter settings (kitty disambiguate,
+     modifyOtherKeys level 1) still deliver printable text, so prediction stays
+     on.  See the kitty keyboard protocol flag bits and xterm XTMODKEYS. */
+  if ( ( fb.ds.get_keyboard_mode_flags() & 0x8 ) || ( fb.ds.modify_other_keys >= 2 ) ) {
     return;
   }
   if ( display_preference == Experimental ) {

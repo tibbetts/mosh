@@ -262,6 +262,19 @@ static void test_kitty_keyboard_flags_replayed_to_client( void )
   fatal_assert( contains( h.diff_from( enabled ), "\033[=0;1u" ) );
 }
 
+/* xterm's modifyOtherKeys is set with CSI > 4 ; Pv m, queried with CSI ? 4 m
+   (reply CSI > 4 ; Pv m), and must be replayed to the client so it encodes
+   modified keys the way the application asked. */
+static void test_modify_other_keys_set_query_and_replay( void )
+{
+  EmulatorHarness h;
+  Terminal::Framebuffer before = h.fb();
+  h.feed( "\033[>4;2m" );
+  fatal_assert( h.feed( "\033[?4m" ) == "\033[>4;2m" );
+  std::string frame = h.diff_from( before );
+  fatal_assert( contains( frame, "\033[>4;2m" ) );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -277,6 +290,7 @@ int main( int argc, char* argv[] )
     test_xtversion_reports_name_and_version();
     test_kitty_keyboard_query_reflects_stack();
     test_kitty_keyboard_flags_replayed_to_client();
+    test_modify_other_keys_set_query_and_replay();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

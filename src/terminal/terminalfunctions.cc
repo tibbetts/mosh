@@ -500,6 +500,33 @@ static Function func_CSI_kitty_pop( CSI, "<u", CSI_kitty_pop, false );
 static Function func_CSI_kitty_set( CSI, "=u", CSI_kitty_set, false );
 static Function func_CSI_kitty_query( CSI, "?u", CSI_kitty_query, false );
 
+/* xterm XTMODKEYS -- set a key-modifier resource (CSI > Pp ; Pv m; xterm
+   ctlseqs "Set/reset key modifier options").  Only modifyOtherKeys (Pp = 4)
+   is modeled; other resources (modifyCursorKeys, etc.) are ignored.  A bare
+   CSI > 4 m with no Pv resets the level to 0.  Pv is stored and replayed
+   verbatim (levels 0, 1, 2). */
+static void CSI_XTMODKEYS( Framebuffer* fb, Dispatcher* dispatch )
+{
+  if ( dispatch->getparam( 0, 0 ) == 4 ) {
+    fb->ds.modify_other_keys = dispatch->getparam( 1, 0 );
+  }
+}
+
+static Function func_CSI_XTMODKEYS( CSI, ">m", CSI_XTMODKEYS, false );
+
+/* xterm XTQMODKEYS -- query a key-modifier resource (CSI ? Pp m); for
+   modifyOtherKeys (Pp = 4) reply CSI > 4 ; Pv m (xterm ctlseqs). */
+static void CSI_XTQMODKEYS( Framebuffer* fb, Dispatcher* dispatch )
+{
+  if ( dispatch->getparam( 0, 0 ) == 4 ) {
+    char reply[32];
+    snprintf( reply, sizeof( reply ), "\033[>4;%dm", fb->ds.modify_other_keys );
+    dispatch->terminal_to_host.append( reply );
+  }
+}
+
+static Function func_CSI_XTQMODKEYS( CSI, "?m", CSI_XTQMODKEYS, false );
+
 static bool* get_ANSI_mode( int param, Framebuffer* fb )
 {
   if ( param == 4 ) { /* insert/replace mode */

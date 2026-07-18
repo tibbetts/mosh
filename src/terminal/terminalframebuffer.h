@@ -344,6 +344,7 @@ public:
   // but the common case is empty, which allocates nothing, so per-frame copies
   // stay cheap.
   std::vector<unsigned int> keyboard_modes;
+  int modify_other_keys; // xterm modifyOtherKeys level (0-2)
 
   /* bold, etc. */
 
@@ -402,7 +403,8 @@ public:
            && ( mouse_reporting_mode == x.mouse_reporting_mode ) && ( mouse_focus_event == x.mouse_focus_event )
            && ( mouse_alternate_scroll == x.mouse_alternate_scroll )
            && ( mouse_encoding_mode == x.mouse_encoding_mode ) && ( cursor_shape == x.cursor_shape )
-           && ( get_keyboard_mode_flags() == x.get_keyboard_mode_flags() ) && hyperlink == x.hyperlink;
+           && ( get_keyboard_mode_flags() == x.get_keyboard_mode_flags() )
+           && ( modify_other_keys == x.modify_other_keys ) && hyperlink == x.hyperlink;
   }
 };
 

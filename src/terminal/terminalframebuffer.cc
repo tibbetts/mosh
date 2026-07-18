@@ -68,7 +68,7 @@ DrawState::DrawState( int s_width, int s_height )
     reverse_video( false ), bracketed_paste( false ), synchronized_output( false ),
     mouse_reporting_mode( MOUSE_REPORTING_NONE ), mouse_focus_event( false ), mouse_alternate_scroll( false ),
     mouse_encoding_mode( MOUSE_ENCODING_DEFAULT ), application_mode_cursor_keys( false ), cursor_shape( 0 ),
-    keyboard_modes()
+    keyboard_modes(), modify_other_keys( 0 )
 {
   reinitialize_tabs( 0 );
 }
