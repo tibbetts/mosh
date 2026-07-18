@@ -313,6 +313,7 @@ public:
   bool cursor_visible;
   bool reverse_video;
   bool bracketed_paste;
+  bool synchronized_output; // 2026
 
   enum MouseReportingMode
   {
@@ -389,8 +390,9 @@ public:
     return ( width == x.width ) && ( height == x.height ) && ( cursor_col == x.cursor_col )
            && ( cursor_row == x.cursor_row ) && ( cursor_visible == x.cursor_visible )
            && ( reverse_video == x.reverse_video ) && ( renditions == x.renditions )
-           && ( bracketed_paste == x.bracketed_paste ) && ( mouse_reporting_mode == x.mouse_reporting_mode )
-           && ( mouse_focus_event == x.mouse_focus_event ) && ( mouse_alternate_scroll == x.mouse_alternate_scroll )
+           && ( bracketed_paste == x.bracketed_paste ) && ( synchronized_output == x.synchronized_output )
+           && ( mouse_reporting_mode == x.mouse_reporting_mode ) && ( mouse_focus_event == x.mouse_focus_event )
+           && ( mouse_alternate_scroll == x.mouse_alternate_scroll )
            && ( mouse_encoding_mode == x.mouse_encoding_mode ) && ( cursor_shape == x.cursor_shape )
            && hyperlink == x.hyperlink;
   }

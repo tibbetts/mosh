@@ -280,6 +280,11 @@ std::string Display::new_frame( bool initialized, const Framebuffer& last, const
     frame.append( f.ds.bracketed_paste ? "\033[?2004h" : "\033[?2004l" );
   }
 
+  /* has synchronized output mode changed? */
+  if ( ( !initialized ) || ( f.ds.synchronized_output != frame.last_frame.ds.synchronized_output ) ) {
+    frame.append( f.ds.synchronized_output ? "\033[?2026h" : "\033[?2026l" );
+  }
+
   /* has mouse reporting mode changed? */
   if ( ( !initialized ) || ( f.ds.mouse_reporting_mode != frame.last_frame.ds.mouse_reporting_mode ) ) {
     if ( f.ds.mouse_reporting_mode == DrawState::MOUSE_REPORTING_NONE ) {

@@ -140,6 +140,24 @@ static void test_cursor_shape_replayed_to_client( void )
   fatal_assert( contains( frame, "\033[4 q" ) );
 }
 
+/* Synchronized output (private mode 2026) lets an application bracket a
+   screen update so the terminal displays it atomically.  Mosh must model
+   the mode and replay it to the client rather than silently dropping it. */
+static void test_synchronized_output_replayed_to_client( void )
+{
+  EmulatorHarness h;
+  Terminal::Framebuffer before = h.fb();
+  h.feed( "\033[?2026h" );
+  std::string set = h.diff_from( before );
+  fatal_assert( contains( set, "\033[?2026h" ) );
+
+  /* and the reset path replays 2026l */
+  Terminal::Framebuffer enabled = h.fb();
+  h.feed( "\033[?2026l" );
+  std::string reset = h.diff_from( enabled );
+  fatal_assert( contains( reset, "\033[?2026l" ) );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -150,6 +168,7 @@ int main( int argc, char* argv[] )
     test_device_attributes_reply();
     test_mode_replayed_to_client();
     test_cursor_shape_replayed_to_client();
+    test_synchronized_output_replayed_to_client();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

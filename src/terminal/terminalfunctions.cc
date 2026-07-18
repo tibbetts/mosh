@@ -319,6 +319,10 @@ static bool* get_DEC_mode( int param, Framebuffer* fb )
       return &( fb->ds.mouse_alternate_scroll );
     case 2004: /* bracketed paste */
       return &( fb->ds.bracketed_paste );
+    case 2026: /* synchronized output -- not in xterm ctlseqs; see the
+                  Synchronized Output spec (terminal-wg / contour), also
+                  implemented by kitty, iTerm2, WezTerm */
+      return &( fb->ds.synchronized_output );
     default:
       break;
   }
