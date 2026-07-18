@@ -158,6 +158,28 @@ static void test_synchronized_output_replayed_to_client( void )
   fatal_assert( contains( reset, "\033[?2026l" ) );
 }
 
+/* DECRQM (CSI ? Ps $ p) asks whether a private mode is set.  Mosh must
+   answer from its own model with CSI ? Ps ; Pm $ y, where Pm is 1 (set),
+   2 (reset), or 0 (not recognized). */
+static void test_decrqm_reports_mode_status( void )
+{
+  EmulatorHarness h;
+  /* a set mode reports 1 */
+  h.feed( "\033[?2004h" );
+  fatal_assert( h.feed( "\033[?2004$p" ) == "\033[?2004;1$y" );
+
+  /* a set mouse-reporting mode (enum-compare path) reports 1 */
+  h.feed( "\033[?1000h" );
+  fatal_assert( h.feed( "\033[?1000$p" ) == "\033[?1000;1$y" );
+
+  /* a reset mode reports 2 */
+  EmulatorHarness h2;
+  fatal_assert( h2.feed( "\033[?2004$p" ) == "\033[?2004;2$y" );
+
+  /* an unrecognized mode reports 0 */
+  fatal_assert( h2.feed( "\033[?9999$p" ) == "\033[?9999;0$y" );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -169,6 +191,7 @@ int main( int argc, char* argv[] )
     test_mode_replayed_to_client();
     test_cursor_shape_replayed_to_client();
     test_synchronized_output_replayed_to_client();
+    test_decrqm_reports_mode_status();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

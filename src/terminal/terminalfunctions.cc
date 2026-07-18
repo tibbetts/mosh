@@ -371,6 +371,60 @@ static void CSI_DECRM( Framebuffer* fb, Dispatcher* dispatch )
 static Function func_CSI_DECSM( CSI, "?h", CSI_DECSM, false );
 static Function func_CSI_DECRM( CSI, "?l", CSI_DECRM, false );
 
+/* Read-only query of a DEC private mode's state, for DECRQM (xterm ctlseqs /
+   DEC STD 070: CSI ? Ps $ p -> DECRPM CSI ? Ps ; Pm $ y).  Returns the Pm
+   value: 1 = set, 2 = reset, 0 = not recognized (3/4 "permanently set/reset"
+   are unused here).  Unlike get_DEC_mode() this has no side effects
+   (get_DEC_mode clears the screen for mode 3), so it is safe from a query.
+   Features that add new DEC private modes extend this switch alongside their
+   set/reset handling. */
+static int query_DEC_mode( int param, const Framebuffer* fb )
+{
+  switch ( param ) {
+    case 1: /* cursor key mode */
+      return fb->ds.application_mode_cursor_keys ? 1 : 2;
+    case 5: /* reverse video */
+      return fb->ds.reverse_video ? 1 : 2;
+    case 6: /* origin */
+      return fb->ds.origin_mode ? 1 : 2;
+    case 7: /* auto wrap */
+      return fb->ds.auto_wrap_mode ? 1 : 2;
+    case 25: /* cursor visible */
+      return fb->ds.cursor_visible ? 1 : 2;
+    case 9:
+    case 1000:
+    case 1001:
+    case 1002:
+    case 1003: /* mouse reporting */
+      return ( static_cast<int>( fb->ds.mouse_reporting_mode ) == param ) ? 1 : 2;
+    case 1004: /* mouse focus event */
+      return fb->ds.mouse_focus_event ? 1 : 2;
+    case 1005:
+    case 1006:
+    case 1015: /* mouse encoding */
+      return ( static_cast<int>( fb->ds.mouse_encoding_mode ) == param ) ? 1 : 2;
+    case 1007: /* mouse alternate scroll */
+      return fb->ds.mouse_alternate_scroll ? 1 : 2;
+    case 2004: /* bracketed paste */
+      return fb->ds.bracketed_paste ? 1 : 2;
+    case 2026: /* synchronized output */
+      return fb->ds.synchronized_output ? 1 : 2;
+    default:
+      return 0;
+  }
+}
+
+/* DECRQM -- request DEC private mode status (CSI ? Ps $ p) */
+static void CSI_DECRQM( Framebuffer* fb, Dispatcher* dispatch )
+{
+  int param = dispatch->getparam( 0, 0 );
+  char reply[64];
+  snprintf( reply, sizeof( reply ), "\033[?%d;%d$y", param, query_DEC_mode( param, fb ) );
+  dispatch->terminal_to_host.append( reply );
+}
+
+static Function func_CSI_DECRQM( CSI, "?$p", CSI_DECRQM, false );
+
 static bool* get_ANSI_mode( int param, Framebuffer* fb )
 {
   if ( param == 4 ) { /* insert/replace mode */
