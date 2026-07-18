@@ -815,6 +815,23 @@ void Dispatcher::OSC_dispatch( const Parser::OSC_End* act __attribute( ( unused 
        && OSC_string[3] == L'c' && OSC_string[4] == L';' ) {
     Terminal::Framebuffer::title_type clipboard( OSC_string.begin() + 5, OSC_string.end() );
     fb->set_clipboard( clipboard );
+    /* handle OSC 10/11/12 default foreground/background/cursor color (xterm
+       ctlseqs: Ps=10 fg, 11 bg, 12 cursor; "OSC Ps ; spec BEL") */
+  } else if ( OSC_string.size() >= 3 && OSC_string[0] == L'1' && OSC_string[2] == L';'
+              && ( OSC_string[1] == L'0' || OSC_string[1] == L'1' || OSC_string[1] == L'2' ) ) {
+    Terminal::Framebuffer::title_type spec( OSC_string.begin() + 3, OSC_string.end() );
+    if ( !spec.empty() && spec[0] == L'?' ) {
+      /* "OSC Ps ; ?" is a color *query*, not a set -- leave it for a query
+         handler rather than storing "?" as the color and replaying it */
+      return;
+    }
+    if ( OSC_string[1] == L'0' ) {
+      fb->set_default_foreground( spec );
+    } else if ( OSC_string[1] == L'1' ) {
+      fb->set_default_background( spec );
+    } else {
+      fb->set_cursor_color( spec );
+    }
     /* handle osc terminal title sequence */
   } else if ( OSC_string.size() >= 1 ) {
     long cmd_num = -1;

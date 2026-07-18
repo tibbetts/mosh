@@ -122,6 +122,25 @@ std::string Display::new_frame( bool initialized, const Framebuffer& last, const
     frame.append( '\007' );
   }
 
+  /* have the OSC 10/11/12 default colors changed?  Replay each as
+     "OSC Ps ; spec BEL". */
+  auto emit_osc_color = [&frame]( const char* osc, const title_type& color ) {
+    frame.append( osc );
+    for ( title_type::const_iterator i = color.begin(); i != color.end(); i++ ) {
+      frame.append( *i );
+    }
+    frame.append( '\007' );
+  };
+  if ( f.get_default_foreground() != frame.last_frame.get_default_foreground() ) {
+    emit_osc_color( "\033]10;", f.get_default_foreground() );
+  }
+  if ( f.get_default_background() != frame.last_frame.get_default_background() ) {
+    emit_osc_color( "\033]11;", f.get_default_background() );
+  }
+  if ( f.get_cursor_color() != frame.last_frame.get_cursor_color() ) {
+    emit_osc_color( "\033]12;", f.get_cursor_color() );
+  }
+
   /* has reverse video state changed? */
   if ( ( !initialized ) || ( f.ds.reverse_video != frame.last_frame.ds.reverse_video ) ) {
     /* set reverse video */

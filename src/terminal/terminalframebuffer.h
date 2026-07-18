@@ -432,7 +432,10 @@ private:
   title_type icon_name;
   title_type window_title;
   title_type clipboard;
-  title_type cwd; /* working directory reported via OSC 7 */
+  title_type cwd;                /* working directory reported via OSC 7 */
+  title_type default_foreground; /* OSC 10 */
+  title_type default_background; /* OSC 11 */
+  title_type cursor_color;       /* OSC 12 */
   unsigned int bell_count;
   bool title_initialized; /* true if the window title has been set via an OSC */
 
@@ -527,10 +530,16 @@ public:
   void set_window_title( const title_type& s ) { window_title = s; }
   void set_clipboard( const title_type& s ) { clipboard = s; }
   void set_cwd( const title_type& s ) { cwd = s; }
+  void set_default_foreground( const title_type& s ) { default_foreground = s; }
+  void set_default_background( const title_type& s ) { default_background = s; }
+  void set_cursor_color( const title_type& s ) { cursor_color = s; }
   const title_type& get_icon_name( void ) const { return icon_name; }
   const title_type& get_window_title( void ) const { return window_title; }
   const title_type& get_clipboard( void ) const { return clipboard; }
   const title_type& get_cwd( void ) const { return cwd; }
+  const title_type& get_default_foreground( void ) const { return default_foreground; }
+  const title_type& get_default_background( void ) const { return default_background; }
+  const title_type& get_cursor_color( void ) const { return cursor_color; }
 
   void prefix_window_title( const title_type& s );
 
@@ -545,7 +554,9 @@ public:
   bool operator==( const Framebuffer& x ) const
   {
     return ( rows == x.rows ) && ( window_title == x.window_title ) && ( clipboard == x.clipboard )
-           && ( cwd == x.cwd ) && ( bell_count == x.bell_count ) && ( ds == x.ds );
+           && ( cwd == x.cwd ) && ( default_foreground == x.default_foreground )
+           && ( default_background == x.default_background ) && ( cursor_color == x.cursor_color )
+           && ( bell_count == x.bell_count ) && ( ds == x.ds );
   }
 };
 }

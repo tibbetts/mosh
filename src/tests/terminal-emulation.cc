@@ -335,6 +335,28 @@ static void test_osc7_working_directory_replayed_to_client( void )
   fatal_assert( contains( frame, "\033]7;file://host/home/user" ) );
 }
 
+/* OSC 10/11/12 set the default foreground, background, and cursor colors.
+   Mosh stores each and replays it to the client. */
+static void test_osc_default_colors_replayed_to_client( void )
+{
+  EmulatorHarness h;
+  Terminal::Framebuffer before = h.fb();
+  h.feed( "\033]10;rgb:ffff/ffff/ffff\033\\" );
+  h.feed( "\033]11;rgb:0000/0000/0000\033\\" );
+  h.feed( "\033]12;rgb:ff00/0000/0000\033\\" );
+  std::string frame = h.diff_from( before );
+  fatal_assert( contains( frame, "\033]10;rgb:ffff/ffff/ffff" ) );
+  fatal_assert( contains( frame, "\033]11;rgb:0000/0000/0000" ) );
+  fatal_assert( contains( frame, "\033]12;rgb:ff00/0000/0000" ) );
+
+  /* an "OSC 11 ; ?" *query* must not be swallowed as a set: the stored
+     background stays the previously-set value, not "?" */
+  Terminal::Framebuffer after_set = h.fb();
+  h.feed( "\033]11;?\033\\" );
+  fatal_assert( h.fb().get_default_background() == after_set.get_default_background() );
+  fatal_assert( !contains( h.diff_from( after_set ), "\033]11;?" ) );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -353,6 +375,7 @@ int main( int argc, char* argv[] )
     test_modify_other_keys_set_query_and_replay();
     test_alternate_screen_saves_and_restores_primary();
     test_osc7_working_directory_replayed_to_client();
+    test_osc_default_colors_replayed_to_client();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

@@ -74,8 +74,9 @@ DrawState::DrawState( int s_width, int s_height )
 }
 
 Framebuffer::Framebuffer( int s_width, int s_height )
-  : rows(), icon_name(), window_title(), clipboard(), cwd(), bell_count( 0 ), title_initialized( false ),
-    saved_rows(), alternate_screen_active( false ), ds( s_width, s_height )
+  : rows(), icon_name(), window_title(), clipboard(), cwd(), default_foreground(), default_background(),
+    cursor_color(), bell_count( 0 ), title_initialized( false ), saved_rows(), alternate_screen_active( false ),
+    ds( s_width, s_height )
 {
   assert( s_height > 0 );
   assert( s_width > 0 );
@@ -86,8 +87,9 @@ Framebuffer::Framebuffer( int s_width, int s_height )
 
 Framebuffer::Framebuffer( const Framebuffer& other )
   : rows( other.rows ), icon_name( other.icon_name ), window_title( other.window_title ),
-    clipboard( other.clipboard ), cwd( other.cwd ), bell_count( other.bell_count ),
-    title_initialized( other.title_initialized ), saved_rows( other.saved_rows ),
+    clipboard( other.clipboard ), cwd( other.cwd ), default_foreground( other.default_foreground ),
+    default_background( other.default_background ), cursor_color( other.cursor_color ),
+    bell_count( other.bell_count ), title_initialized( other.title_initialized ), saved_rows( other.saved_rows ),
     alternate_screen_active( other.alternate_screen_active ), ds( other.ds )
 {}
 
@@ -99,6 +101,9 @@ Framebuffer& Framebuffer::operator=( const Framebuffer& other )
     window_title = other.window_title;
     clipboard = other.clipboard;
     cwd = other.cwd;
+    default_foreground = other.default_foreground;
+    default_background = other.default_background;
+    cursor_color = other.cursor_color;
     bell_count = other.bell_count;
     title_initialized = other.title_initialized;
     saved_rows = other.saved_rows;
