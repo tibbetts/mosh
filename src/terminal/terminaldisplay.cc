@@ -112,6 +112,16 @@ std::string Display::new_frame( bool initialized, const Framebuffer& last, const
     frame.append( '\007' );
   }
 
+  /* has the reported working directory (OSC 7) changed? */
+  if ( f.get_cwd() != frame.last_frame.get_cwd() ) {
+    frame.append( "\033]7;" );
+    const title_type& cwd( f.get_cwd() );
+    for ( title_type::const_iterator i = cwd.begin(); i != cwd.end(); i++ ) {
+      frame.append( *i );
+    }
+    frame.append( '\007' );
+  }
+
   /* has reverse video state changed? */
   if ( ( !initialized ) || ( f.ds.reverse_video != frame.last_frame.ds.reverse_video ) ) {
     /* set reverse video */

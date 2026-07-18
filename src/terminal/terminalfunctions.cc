@@ -841,6 +841,14 @@ void Dispatcher::OSC_dispatch( const Parser::OSC_End* act __attribute( ( unused 
       OSC_8( osc_8_str, fb );
       return;
     }
+    if ( cmd_num == 7 ) {
+      /* OSC 7 reports the working directory as file://host/path.  A de-facto
+         convention (not in xterm ctlseqs) introduced by GNOME VTE and adopted
+         by iTerm2, Windows Terminal, ConEmu, and others. */
+      Terminal::Framebuffer::title_type new_cwd( OSC_string.begin() + offset, OSC_string.end() );
+      fb->set_cwd( new_cwd );
+      return;
+    }
     bool set_icon = cmd_num == 0 || cmd_num == 1;
     bool set_title = cmd_num == 0 || cmd_num == 2;
     if ( set_icon || set_title ) {

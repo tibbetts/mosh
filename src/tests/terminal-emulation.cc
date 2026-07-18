@@ -324,6 +324,17 @@ static void test_alternate_screen_saves_and_restores_primary( void )
   fatal_assert( contains( row_text( h.fb(), 0 ), "AFTER-RESET" ) );
 }
 
+/* OSC 7 reports the shell's working directory.  Mosh stores it and replays
+   it to the client so the user's terminal can, e.g., open new tabs there. */
+static void test_osc7_working_directory_replayed_to_client( void )
+{
+  EmulatorHarness h;
+  Terminal::Framebuffer before = h.fb();
+  h.feed( "\033]7;file://host/home/user\033\\" );
+  std::string frame = h.diff_from( before );
+  fatal_assert( contains( frame, "\033]7;file://host/home/user" ) );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -341,6 +352,7 @@ int main( int argc, char* argv[] )
     test_kitty_keyboard_flags_replayed_to_client();
     test_modify_other_keys_set_query_and_replay();
     test_alternate_screen_saves_and_restores_primary();
+    test_osc7_working_directory_replayed_to_client();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

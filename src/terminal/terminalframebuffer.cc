@@ -74,8 +74,8 @@ DrawState::DrawState( int s_width, int s_height )
 }
 
 Framebuffer::Framebuffer( int s_width, int s_height )
-  : rows(), icon_name(), window_title(), clipboard(), bell_count( 0 ), title_initialized( false ), saved_rows(),
-    alternate_screen_active( false ), ds( s_width, s_height )
+  : rows(), icon_name(), window_title(), clipboard(), cwd(), bell_count( 0 ), title_initialized( false ),
+    saved_rows(), alternate_screen_active( false ), ds( s_width, s_height )
 {
   assert( s_height > 0 );
   assert( s_width > 0 );
@@ -86,8 +86,9 @@ Framebuffer::Framebuffer( int s_width, int s_height )
 
 Framebuffer::Framebuffer( const Framebuffer& other )
   : rows( other.rows ), icon_name( other.icon_name ), window_title( other.window_title ),
-    clipboard( other.clipboard ), bell_count( other.bell_count ), title_initialized( other.title_initialized ),
-    saved_rows( other.saved_rows ), alternate_screen_active( other.alternate_screen_active ), ds( other.ds )
+    clipboard( other.clipboard ), cwd( other.cwd ), bell_count( other.bell_count ),
+    title_initialized( other.title_initialized ), saved_rows( other.saved_rows ),
+    alternate_screen_active( other.alternate_screen_active ), ds( other.ds )
 {}
 
 Framebuffer& Framebuffer::operator=( const Framebuffer& other )
@@ -97,6 +98,7 @@ Framebuffer& Framebuffer::operator=( const Framebuffer& other )
     icon_name = other.icon_name;
     window_title = other.window_title;
     clipboard = other.clipboard;
+    cwd = other.cwd;
     bell_count = other.bell_count;
     title_initialized = other.title_initialized;
     saved_rows = other.saved_rows;
@@ -391,6 +393,7 @@ void Framebuffer::reset( void )
   rows = rows_type( height, newrow() );
   window_title.clear();
   clipboard.clear();
+  cwd.clear();
   /* a full reset returns to the primary screen; drop any stowed buffer so a
      later 1049l can't restore it over the reset screen and a later 1049h
      stows the correct primary */
