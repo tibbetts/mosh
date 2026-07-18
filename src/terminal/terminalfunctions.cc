@@ -38,6 +38,7 @@
 
 #include <unistd.h>
 
+#include "src/include/config.h"
 #include "src/terminal/parseraction.h"
 #include "src/terminal/terminalframebuffer.h"
 #include "terminaldispatcher.h"
@@ -164,6 +165,17 @@ static void CSI_SDA( Framebuffer* fb __attribute( ( unused ) ), Dispatcher* disp
 }
 
 static Function func_CSI_SDA( CSI, ">c", CSI_SDA );
+
+/* XTVERSION -- report terminal name and version (xterm ctlseqs: CSI > Ps q,
+   Ps=0; response is DCS > | text ST, mirroring xterm's "DCS > | XTerm(NNN) ST").
+   The reply stays on the local host channel (never on the encrypted wire), like
+   Secondary DA above, which already advertises a version. */
+static void CSI_XTVERSION( Framebuffer* fb __attribute( ( unused ) ), Dispatcher* dispatch )
+{
+  dispatch->terminal_to_host.append( "\033P>|mosh(" PACKAGE_VERSION ")\033\\" );
+}
+
+static Function func_CSI_XTVERSION( CSI, ">q", CSI_XTVERSION );
 
 /* screen alignment diagnostic */
 static void Esc_DECALN( Framebuffer* fb, Dispatcher* dispatch __attribute( ( unused ) ) )

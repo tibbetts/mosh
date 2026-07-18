@@ -51,6 +51,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "src/include/config.h"
 #include "src/terminal/parser.h"
 #include "src/terminal/terminal.h"
 #include "src/terminal/terminaldisplay.h"
@@ -180,6 +181,15 @@ static void test_decrqm_reports_mode_status( void )
   fatal_assert( h2.feed( "\033[?9999$p" ) == "\033[?9999;0$y" );
 }
 
+/* XTVERSION (CSI > q) asks the terminal to identify itself.  Mosh answers
+   with a DCS string naming itself and its version, so applications can
+   detect that they are running under Mosh. */
+static void test_xtversion_reports_name_and_version( void )
+{
+  EmulatorHarness h;
+  fatal_assert( h.feed( "\033[>q" ) == "\033P>|mosh(" PACKAGE_VERSION ")\033\\" );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -192,6 +202,7 @@ int main( int argc, char* argv[] )
     test_cursor_shape_replayed_to_client();
     test_synchronized_output_replayed_to_client();
     test_decrqm_reports_mode_status();
+    test_xtversion_reports_name_and_version();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;
