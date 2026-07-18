@@ -358,6 +358,11 @@ static void CSI_DECSM( Framebuffer* fb, Dispatcher* dispatch )
       fb->ds.mouse_reporting_mode = (Terminal::DrawState::MouseReportingMode)param;
     } else if ( param == 1005 || param == 1006 || param == 1015 ) {
       fb->ds.mouse_encoding_mode = (Terminal::DrawState::MouseEncodingMode)param;
+    } else if ( param == 47 || param == 1047 || param == 1049 ) {
+      /* alternate screen buffer (xterm ctlseqs DECSET 47 / 1047 / 1049).
+         1049 also saves the cursor and clears on enter; 47/1047 just switch
+         buffers.  Under Mosh's single-buffer model both stow/restore rows. */
+      fb->enter_alternate_screen( param == 1049 );
     } else {
       set_if_available( get_DEC_mode( param, fb ), true );
     }
@@ -373,6 +378,8 @@ static void CSI_DECRM( Framebuffer* fb, Dispatcher* dispatch )
       fb->ds.mouse_reporting_mode = Terminal::DrawState::MOUSE_REPORTING_NONE;
     } else if ( param == 1005 || param == 1006 || param == 1015 ) {
       fb->ds.mouse_encoding_mode = Terminal::DrawState::MOUSE_ENCODING_DEFAULT;
+    } else if ( param == 47 || param == 1047 || param == 1049 ) {
+      fb->exit_alternate_screen( param == 1049 );
     } else {
       set_if_available( get_DEC_mode( param, fb ), false );
     }
@@ -421,6 +428,10 @@ static int query_DEC_mode( int param, const Framebuffer* fb )
       return fb->ds.bracketed_paste ? 1 : 2;
     case 2026: /* synchronized output */
       return fb->ds.synchronized_output ? 1 : 2;
+    case 47:
+    case 1047:
+    case 1049: /* alternate screen buffer */
+      return fb->in_alternate_screen() ? 1 : 2;
     default:
       return 0;
   }

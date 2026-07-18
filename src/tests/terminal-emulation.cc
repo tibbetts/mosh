@@ -107,6 +107,16 @@ static bool contains( const std::string& haystack, const std::string& needle )
   return haystack.find( needle ) != std::string::npos;
 }
 
+/* The visible text of a framebuffer row, blanks included. */
+static std::string row_text( const Terminal::Framebuffer& fb, int row )
+{
+  std::string out;
+  for ( int col = 0; col < fb.ds.get_width(); col++ ) {
+    fb.get_cell( row, col )->print_grapheme( out );
+  }
+  return out;
+}
+
 /* Bootstrap coverage of the host-reply path: a Primary Device Attributes
    query (CSI c) must be answered with Mosh's VT220 identity.
    xterm ctlseqs: "CSI Ps c" (Primary DA), Ps=0; VT220 response is CSI ? 62 c. */
@@ -275,6 +285,45 @@ static void test_modify_other_keys_set_query_and_replay( void )
   fatal_assert( contains( frame, "\033[>4;2m" ) );
 }
 
+/* The alternate screen buffer (DECSET 1049) must stow the primary screen on
+   enter, present a cleared buffer, and restore the primary screen on exit. */
+static void test_alternate_screen_saves_and_restores_primary( void )
+{
+  EmulatorHarness h;
+  h.feed( "PRIMARY" );
+  fatal_assert( contains( row_text( h.fb(), 0 ), "PRIMARY" ) );
+
+  h.feed( "\033[?1049h" ); /* enter: save cursor, switch to a cleared buffer */
+  fatal_assert( !contains( row_text( h.fb(), 0 ), "PRIMARY" ) );
+
+  h.feed( "ALTERNATE" );
+  fatal_assert( contains( row_text( h.fb(), 0 ), "ALTERNATE" ) );
+
+  h.feed( "\033[?1049l" ); /* leave: restore the primary screen */
+  fatal_assert( contains( row_text( h.fb(), 0 ), "PRIMARY" ) );
+  fatal_assert( !contains( row_text( h.fb(), 0 ), "ALTERNATE" ) );
+
+  /* leaving again when not in the alternate screen is a no-op */
+  h.feed( "\033[?1049l" );
+  fatal_assert( contains( row_text( h.fb(), 0 ), "PRIMARY" ) );
+
+  /* DECRQM reports the alternate-screen modes: reset now, set once entered */
+  fatal_assert( h.feed( "\033[?1049$p" ) == "\033[?1049;2$y" );
+  h.feed( "\033[?1049h" );
+  fatal_assert( h.feed( "\033[?1049$p" ) == "\033[?1049;1$y" );
+
+  /* a full reset (RIS) while in the alternate screen returns to the primary
+     buffer, so a fresh enter/leave cycle still works (regression: RIS used to
+     leave the stowed buffer dangling) */
+  h.feed( "\033c" );
+  fatal_assert( h.feed( "\033[?1049$p" ) == "\033[?1049;2$y" );
+  h.feed( "AFTER-RESET" );
+  h.feed( "\033[?1049h" );
+  h.feed( "ALT2" );
+  h.feed( "\033[?1049l" );
+  fatal_assert( contains( row_text( h.fb(), 0 ), "AFTER-RESET" ) );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -291,6 +340,7 @@ int main( int argc, char* argv[] )
     test_kitty_keyboard_query_reflects_stack();
     test_kitty_keyboard_flags_replayed_to_client();
     test_modify_other_keys_set_query_and_replay();
+    test_alternate_screen_saves_and_restores_primary();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

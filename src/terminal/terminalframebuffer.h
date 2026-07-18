@@ -435,6 +435,9 @@ private:
   unsigned int bell_count;
   bool title_initialized; /* true if the window title has been set via an OSC */
 
+  rows_type saved_rows;         /* primary screen, stowed while the alternate screen is active */
+  bool alternate_screen_active; /* DECSET 47 / 1047 / 1049 */
+
   row_pointer newrow( void )
   {
     const size_t w = ds.get_width();
@@ -507,6 +510,15 @@ public:
 
   void reset( void );
   void soft_reset( void );
+
+  /* Alternate screen buffer (DECSET 47 / 1047 / 1049).  Entering stows the
+     primary screen and switches to a cleared buffer; leaving restores the
+     primary screen.  For 1049, entering also saves the cursor and leaving
+     restores it.  Handled entirely server-side: no sequence is replayed to
+     the client, which simply sees the resulting content change. */
+  void enter_alternate_screen( bool save_cursor_and_clear );
+  void exit_alternate_screen( bool restore_cursor );
+  bool in_alternate_screen( void ) const { return alternate_screen_active; }
 
   void set_title_initialized( void ) { title_initialized = true; }
   bool is_title_initialized( void ) const { return title_initialized; }

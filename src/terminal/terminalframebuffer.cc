@@ -74,8 +74,8 @@ DrawState::DrawState( int s_width, int s_height )
 }
 
 Framebuffer::Framebuffer( int s_width, int s_height )
-  : rows(), icon_name(), window_title(), clipboard(), bell_count( 0 ), title_initialized( false ),
-    ds( s_width, s_height )
+  : rows(), icon_name(), window_title(), clipboard(), bell_count( 0 ), title_initialized( false ), saved_rows(),
+    alternate_screen_active( false ), ds( s_width, s_height )
 {
   assert( s_height > 0 );
   assert( s_width > 0 );
@@ -87,7 +87,7 @@ Framebuffer::Framebuffer( int s_width, int s_height )
 Framebuffer::Framebuffer( const Framebuffer& other )
   : rows( other.rows ), icon_name( other.icon_name ), window_title( other.window_title ),
     clipboard( other.clipboard ), bell_count( other.bell_count ), title_initialized( other.title_initialized ),
-    ds( other.ds )
+    saved_rows( other.saved_rows ), alternate_screen_active( other.alternate_screen_active ), ds( other.ds )
 {}
 
 Framebuffer& Framebuffer::operator=( const Framebuffer& other )
@@ -99,6 +99,8 @@ Framebuffer& Framebuffer::operator=( const Framebuffer& other )
     clipboard = other.clipboard;
     bell_count = other.bell_count;
     title_initialized = other.title_initialized;
+    saved_rows = other.saved_rows;
+    alternate_screen_active = other.alternate_screen_active;
     ds = other.ds;
   }
   return *this;
@@ -389,6 +391,11 @@ void Framebuffer::reset( void )
   rows = rows_type( height, newrow() );
   window_title.clear();
   clipboard.clear();
+  /* a full reset returns to the primary screen; drop any stowed buffer so a
+     later 1049l can't restore it over the reset screen and a later 1049h
+     stows the correct primary */
+  saved_rows.clear();
+  alternate_screen_active = false;
   /* do not reset bell_count */
 }
 
@@ -425,6 +432,51 @@ void Framebuffer::resize( int s_width, int s_height )
     ( *i )->set_wrap( false );
     ( *i )->cells.resize( s_width, Cell( ds.get_background_rendition() ) );
   }
+
+  /* The stowed primary screen no longer matches the new geometry; drop it so
+     leaving the alternate screen can't restore mismatched rows.  Leaving the
+     alternate screen after a resize simply keeps the current contents. */
+  if ( ( oldheight != s_height ) || ( oldwidth != s_width ) ) {
+    saved_rows.clear();
+  }
+}
+
+void Framebuffer::enter_alternate_screen( bool save_cursor_and_clear )
+{
+  if ( alternate_screen_active ) {
+    return;
+  }
+  if ( save_cursor_and_clear ) {
+    ds.save_cursor();
+  }
+  saved_rows = rows;
+  /* switch to a fresh, blank alternate buffer (new rows, so the stowed
+     primary rows are never mutated) */
+  for ( int y = 0; y < ds.get_height(); y++ ) {
+    rows.at( y ) = newrow();
+  }
+  if ( save_cursor_and_clear ) {
+    ds.move_row( 0 );
+    ds.move_col( 0 );
+  }
+  alternate_screen_active = true;
+}
+
+void Framebuffer::exit_alternate_screen( bool restore_cursor )
+{
+  if ( !alternate_screen_active ) {
+    return;
+  }
+  /* Only restore if the stowed primary still matches the current geometry
+     (a resize while in the alternate screen drops it). */
+  if ( static_cast<int>( saved_rows.size() ) == ds.get_height() ) {
+    rows = saved_rows;
+  }
+  saved_rows.clear();
+  if ( restore_cursor ) {
+    ds.restore_cursor();
+  }
+  alternate_screen_active = false;
 }
 
 void DrawState::resize( int s_width, int s_height )
