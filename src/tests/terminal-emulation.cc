@@ -241,6 +241,27 @@ static void test_kitty_keyboard_query_reflects_stack( void )
   fatal_assert( h.feed( "\033[?u" ) == "\033[?0u" );
 }
 
+/* When the active kitty keyboard flags change, Mosh must replay them to the
+   client (CSI = flags ; 1 u) so the user's terminal encodes keys the way the
+   application asked for. */
+static void test_kitty_keyboard_flags_replayed_to_client( void )
+{
+  EmulatorHarness h;
+  Terminal::Framebuffer before = h.fb();
+  h.feed( "\033[>5u" );
+  std::string frame = h.diff_from( before );
+  fatal_assert( contains( frame, "\033[=5;1u" ) );
+
+  /* an identical follow-up frame must not re-emit the flags (no churn),
+     since operator== compares effective flags */
+  Terminal::Framebuffer enabled = h.fb();
+  fatal_assert( !contains( h.diff_from( enabled ), "\033[=" ) );
+
+  /* popping back to no flags replays the reset to 0 */
+  h.feed( "\033[<1u" );
+  fatal_assert( contains( h.diff_from( enabled ), "\033[=0;1u" ) );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -255,6 +276,7 @@ int main( int argc, char* argv[] )
     test_decrqm_reports_mode_status();
     test_xtversion_reports_name_and_version();
     test_kitty_keyboard_query_reflects_stack();
+    test_kitty_keyboard_flags_replayed_to_client();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

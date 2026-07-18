@@ -329,6 +329,17 @@ std::string Display::new_frame( bool initialized, const Framebuffer& last, const
     frame.append( tmp );
   }
 
+  /* have the active kitty keyboard flags changed?  Force the client's terminal
+     to the effective flags with an absolute set (mode 1) rather than push/pop:
+     Mosh never reads the client's stack, so replaying the flattened effective
+     value keeps the two ends in agreement regardless of stack depth.  See the
+     kitty keyboard protocol "set flags" (CSI = flags ; mode u).  A terminal
+     without the protocol simply ignores the unknown CSI u. */
+  if ( ( !initialized ) || ( f.ds.get_keyboard_mode_flags() != frame.last_frame.ds.get_keyboard_mode_flags() ) ) {
+    snprintf( tmp, sizeof( tmp ), "\033[=%u;1u", f.ds.get_keyboard_mode_flags() );
+    frame.append( tmp );
+  }
+
   return frame.str;
 }
 
