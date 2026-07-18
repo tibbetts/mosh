@@ -1,0 +1,145 @@
+/*
+    Mosh: the mobile shell
+    Copyright 2012 Keith Winstein
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+    In addition, as a special exception, the copyright holders give
+    permission to link the code of portions of this program with the
+    OpenSSL library under certain conditions as described in each
+    individual source file, and distribute linked combinations including
+    the two.
+
+    You must obey the GNU General Public License in all respects for all
+    of the code used other than OpenSSL. If you modify file(s) with this
+    exception, you may extend this exception to your version of the
+    file(s), but you are not obligated to do so. If you do not wish to do
+    so, delete this exception statement from your version. If you delete
+    this exception statement from all source files in the program, then
+    also delete it here.
+*/
+
+/* Unit-test harness for Mosh's terminal emulator.
+
+   Unlike the emulation-*.test scripts, which validate visible screen
+   content by diffing tmux's capture-pane against Mosh's, this harness
+   drives the emulator in-process and inspects the two things capture-pane
+   cannot see:
+
+     - the bytes Mosh sends back to the host (replies to queries such as
+       Device Attributes, DSR, DECRQM), via read_octets_to_host(); and
+     - the escape sequences Mosh sends to the client to reconstruct screen
+       state, via Terminal::Display::new_frame().
+
+   It also exposes the resulting Framebuffer for direct state assertions.
+   This makes features like cursor-shape, mode queries, and keyboard
+   protocols testable, none of which appear in a capture-pane comparison. */
+
+#include <cstdio>
+#include <cstring>
+#include <stdexcept>
+#include <string>
+
+#include "src/terminal/parser.h"
+#include "src/terminal/terminal.h"
+#include "src/terminal/terminaldisplay.h"
+#include "src/terminal/terminalframebuffer.h"
+#include "src/util/fatal_assert.h"
+
+bool verbose = false;
+
+/* Drives the terminal emulator in-process and exposes its observable
+   outputs: bytes returned to the host, the live Framebuffer, and the
+   client-bound frame diff produced by Terminal::Display.
+
+   This drives Emulator/UTF8Parser/Display directly rather than reusing
+   Terminal::Complete::act(), because Complete keeps its Emulator and Display
+   private (no Framebuffer or new_frame access) and links the protobuf-based
+   state-sync layer that these emulator-only tests don't need. */
+class EmulatorHarness
+{
+public:
+  EmulatorHarness( int width = 80, int height = 24 ) : terminal( width, height ), parser(), display( false ) {}
+
+  /* Feed bytes to the emulator; return whatever it queued for the host. */
+  std::string feed( const std::string& bytes )
+  {
+    Parser::Actions actions;
+    for ( char c : bytes ) {
+      parser.input( c, actions );
+      for ( const Parser::ActionPointer& action : actions ) {
+        action->act_on_terminal( &terminal );
+      }
+      actions.clear();
+    }
+    return terminal.read_octets_to_host();
+  }
+
+  const Terminal::Framebuffer& fb( void ) const { return terminal.get_fb(); }
+
+  /* The escape sequences Display would send to the client to turn the
+     `last` framebuffer into the current one. */
+  std::string diff_from( const Terminal::Framebuffer& last ) const
+  {
+    return display.new_frame( true, last, terminal.get_fb() );
+  }
+
+private:
+  Terminal::Emulator terminal;
+  Parser::UTF8Parser parser;
+  Terminal::Display display;
+};
+
+static bool contains( const std::string& haystack, const std::string& needle )
+{
+  return haystack.find( needle ) != std::string::npos;
+}
+
+/* Bootstrap coverage of the host-reply path: a Primary Device Attributes
+   query (CSI c) must be answered with Mosh's VT220 identity.
+   xterm ctlseqs: "CSI Ps c" (Primary DA), Ps=0; VT220 response is CSI ? 62 c. */
+static void test_device_attributes_reply( void )
+{
+  EmulatorHarness h;
+  std::string reply = h.feed( "\033[c" );
+  fatal_assert( reply == "\033[?62c" );
+}
+
+/* Bootstrap coverage of the client-render path: enabling a private mode
+   (here bracketed paste) must appear in the frame Display sends to the
+   client.  DECSET 2004 (bracketed paste) -- xterm ctlseqs. */
+static void test_mode_replayed_to_client( void )
+{
+  EmulatorHarness h;
+  Terminal::Framebuffer before = h.fb();
+  h.feed( "\033[?2004h" );
+  std::string frame = h.diff_from( before );
+  fatal_assert( contains( frame, "\033[?2004h" ) );
+}
+
+int main( int argc, char* argv[] )
+{
+  if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
+    verbose = true;
+  }
+
+  try {
+    test_device_attributes_reply();
+    test_mode_replayed_to_client();
+  } catch ( const std::exception& e ) {
+    fprintf( stderr, "Error: %s\r\n", e.what() );
+    return 1;
+  }
+  return 0;
+}
