@@ -340,6 +340,11 @@ public:
 
   int cursor_shape; // DECSCUSR (CSI Ps SP q); 0 selects the terminal default
 
+  // kitty keyboard protocol flag stack (see terminalfunctions.cc).  A vector,
+  // but the common case is empty, which allocates nothing, so per-frame copies
+  // stay cheap.
+  std::vector<unsigned int> keyboard_modes;
+
   /* bold, etc. */
 
   void move_row( int N, bool relative = false );
@@ -347,6 +352,9 @@ public:
 
   int get_cursor_col( void ) const { return cursor_col; }
   int get_cursor_row( void ) const { return cursor_row; }
+
+  /* active kitty keyboard protocol flags -- top of the stack, or 0 if empty */
+  unsigned int get_keyboard_mode_flags( void ) const { return keyboard_modes.empty() ? 0 : keyboard_modes.back(); }
   int get_combining_char_col( void ) const { return combining_char_col; }
   int get_combining_char_row( void ) const { return combining_char_row; }
   int get_width( void ) const { return width; }
@@ -394,7 +402,7 @@ public:
            && ( mouse_reporting_mode == x.mouse_reporting_mode ) && ( mouse_focus_event == x.mouse_focus_event )
            && ( mouse_alternate_scroll == x.mouse_alternate_scroll )
            && ( mouse_encoding_mode == x.mouse_encoding_mode ) && ( cursor_shape == x.cursor_shape )
-           && hyperlink == x.hyperlink;
+           && ( get_keyboard_mode_flags() == x.get_keyboard_mode_flags() ) && hyperlink == x.hyperlink;
   }
 };
 

@@ -190,6 +190,57 @@ static void test_xtversion_reports_name_and_version( void )
   fatal_assert( h.feed( "\033[>q" ) == "\033P>|mosh(" PACKAGE_VERSION ")\033\\" );
 }
 
+/* The kitty keyboard protocol maintains a stack of enhancement flags.
+   Applications push (CSI > flags u), pop (CSI < n u), and set
+   (CSI = flags ; mode u) flags, and query the active flags with CSI ? u,
+   which Mosh answers from its model with CSI ? flags u. */
+static void test_kitty_keyboard_query_reflects_stack( void )
+{
+  EmulatorHarness h;
+  /* nothing pushed: active flags are 0 */
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?0u" );
+
+  /* push flags = 5 */
+  h.feed( "\033[>5u" );
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?5u" );
+
+  /* set mode 2 ORs in bit 2, giving 7 */
+  h.feed( "\033[=2;2u" );
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?7u" );
+
+  /* set with mode 3 clears bit 1, leaving 6 */
+  h.feed( "\033[=1;3u" );
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?6u" );
+
+  /* pop returns to the default of 0 */
+  h.feed( "\033[<1u" );
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?0u" );
+
+  /* popping an empty stack is a no-op, still 0 */
+  h.feed( "\033[<1u" );
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?0u" );
+
+  /* set on an empty stack establishes an entry */
+  h.feed( "\033[=3;1u" );
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?3u" );
+  h.feed( "\033[<1u" );
+
+  /* overflow past the 16-entry cap keeps the most recent, dropping oldest;
+     one pop past the cap still leaves a valid (most-recent-but-one) entry */
+  for ( int i = 1; i <= 20; i++ ) {
+    char seq[16];
+    snprintf( seq, sizeof( seq ), "\033[>%du", i );
+    h.feed( seq );
+  }
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?20u" );
+  h.feed( "\033[<1u" );
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?19u" );
+
+  /* a multi-entry pop drops several levels at once */
+  h.feed( "\033[<16u" );
+  fatal_assert( h.feed( "\033[?u" ) == "\033[?0u" );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -203,6 +254,7 @@ int main( int argc, char* argv[] )
     test_synchronized_output_replayed_to_client();
     test_decrqm_reports_mode_status();
     test_xtversion_reports_name_and_version();
+    test_kitty_keyboard_query_reflects_stack();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

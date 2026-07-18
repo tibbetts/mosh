@@ -437,6 +437,69 @@ static void CSI_DECRQM( Framebuffer* fb, Dispatcher* dispatch )
 
 static Function func_CSI_DECRQM( CSI, "?$p", CSI_DECRQM, false );
 
+/* Kitty keyboard protocol (sw.kovidgoyal.net/kitty/keyboard-protocol).
+   "The stack": push CSI > flags u, pop CSI < number u, with a 16-entry cap
+   that evicts the oldest on overflow.  "Progressive enhancement": set the
+   active flags with CSI = flags ; mode u (mode 1 replace, 2 set bits, 3 clear
+   bits), query with CSI ? u -> reply CSI ? flags u.  The active flags are the
+   top of the stack (0 when empty). */
+static const size_t KEYBOARD_MODE_STACK_MAX = 16;
+
+/* push flags onto the stack (CSI > flags u) */
+static void CSI_kitty_push( Framebuffer* fb, Dispatcher* dispatch )
+{
+  if ( fb->ds.keyboard_modes.size() >= KEYBOARD_MODE_STACK_MAX ) {
+    fb->ds.keyboard_modes.erase( fb->ds.keyboard_modes.begin() );
+  }
+  fb->ds.keyboard_modes.push_back( dispatch->getparam( 0, 0 ) );
+}
+
+/* pop n entries from the stack (CSI < n u) */
+static void CSI_kitty_pop( Framebuffer* fb, Dispatcher* dispatch )
+{
+  for ( int i = dispatch->getparam( 0, 1 ); i > 0 && !fb->ds.keyboard_modes.empty(); i-- ) {
+    fb->ds.keyboard_modes.pop_back();
+  }
+}
+
+/* set the active flags (CSI = flags ; mode u); mode 1 replaces, 2 sets the
+   given bits, 3 clears the given bits */
+static void CSI_kitty_set( Framebuffer* fb, Dispatcher* dispatch )
+{
+  unsigned int flags = dispatch->getparam( 0, 0 );
+  unsigned int cur = fb->ds.get_keyboard_mode_flags();
+  switch ( dispatch->getparam( 1, 1 ) ) {
+    case 2:
+      cur |= flags;
+      break;
+    case 3:
+      cur &= ~flags;
+      break;
+    case 1:
+    default:
+      cur = flags;
+      break;
+  }
+  if ( fb->ds.keyboard_modes.empty() ) {
+    fb->ds.keyboard_modes.push_back( cur );
+  } else {
+    fb->ds.keyboard_modes.back() = cur;
+  }
+}
+
+/* report the active flags (CSI ? u) */
+static void CSI_kitty_query( Framebuffer* fb, Dispatcher* dispatch )
+{
+  char reply[32];
+  snprintf( reply, sizeof( reply ), "\033[?%uu", fb->ds.get_keyboard_mode_flags() );
+  dispatch->terminal_to_host.append( reply );
+}
+
+static Function func_CSI_kitty_push( CSI, ">u", CSI_kitty_push, false );
+static Function func_CSI_kitty_pop( CSI, "<u", CSI_kitty_pop, false );
+static Function func_CSI_kitty_set( CSI, "=u", CSI_kitty_set, false );
+static Function func_CSI_kitty_query( CSI, "?u", CSI_kitty_query, false );
+
 static bool* get_ANSI_mode( int param, Framebuffer* fb )
 {
   if ( param == 4 ) { /* insert/replace mode */
