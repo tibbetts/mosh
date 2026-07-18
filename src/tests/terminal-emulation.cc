@@ -128,6 +128,18 @@ static void test_mode_replayed_to_client( void )
   fatal_assert( contains( frame, "\033[?2004h" ) );
 }
 
+/* DECSCUSR (CSI Ps SP q) selects the cursor shape.  Setting it must be
+   modeled and replayed to the client so the user's terminal shows the
+   requested shape (e.g. a steady underline for Ps=4). */
+static void test_cursor_shape_replayed_to_client( void )
+{
+  EmulatorHarness h;
+  Terminal::Framebuffer before = h.fb();
+  h.feed( "\033[4 q" );
+  std::string frame = h.diff_from( before );
+  fatal_assert( contains( frame, "\033[4 q" ) );
+}
+
 int main( int argc, char* argv[] )
 {
   if ( argc >= 2 && strcmp( argv[1], "-v" ) == 0 ) {
@@ -137,6 +149,7 @@ int main( int argc, char* argv[] )
   try {
     test_device_attributes_reply();
     test_mode_replayed_to_client();
+    test_cursor_shape_replayed_to_client();
   } catch ( const std::exception& e ) {
     fprintf( stderr, "Error: %s\r\n", e.what() );
     return 1;

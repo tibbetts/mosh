@@ -144,6 +144,19 @@ static void CSI_DA( Framebuffer* fb __attribute( ( unused ) ), Dispatcher* dispa
 
 static Function func_CSI_DA( CSI, "c", CSI_DA );
 
+/* Set cursor style -- DECSCUSR (CSI Ps SP q).  xterm ctlseqs / VT520:
+   Ps = 0 or 1 blinking block (default), 2 steady block, 3 blinking underline,
+   4 steady underline, 5 blinking bar, 6 steady bar.  Stored and replayed
+   verbatim (no clamp) so unknown/future styles still pass through to a client
+   terminal that understands them; an omitted Ps defaults to 0 (terminal
+   default). */
+static void CSI_DECSCUSR( Framebuffer* fb, Dispatcher* dispatch )
+{
+  fb->ds.cursor_shape = dispatch->getparam( 0, 0 );
+}
+
+static Function func_CSI_DECSCUSR( CSI, " q", CSI_DECSCUSR );
+
 /* secondary device attributes */
 static void CSI_SDA( Framebuffer* fb __attribute( ( unused ) ), Dispatcher* dispatch )
 {

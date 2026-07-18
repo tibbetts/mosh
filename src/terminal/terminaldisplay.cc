@@ -318,6 +318,12 @@ std::string Display::new_frame( bool initialized, const Framebuffer& last, const
     }
   }
 
+  /* has cursor shape (DECSCUSR) changed? */
+  if ( ( !initialized ) || ( f.ds.cursor_shape != frame.last_frame.ds.cursor_shape ) ) {
+    snprintf( tmp, sizeof( tmp ), "\033[%d q", f.ds.cursor_shape );
+    frame.append( tmp );
+  }
+
   return frame.str;
 }
 

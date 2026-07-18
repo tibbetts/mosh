@@ -337,6 +337,8 @@ public:
 
   bool application_mode_cursor_keys;
 
+  int cursor_shape; // DECSCUSR (CSI Ps SP q); 0 selects the terminal default
+
   /* bold, etc. */
 
   void move_row( int N, bool relative = false );
@@ -389,7 +391,8 @@ public:
            && ( reverse_video == x.reverse_video ) && ( renditions == x.renditions )
            && ( bracketed_paste == x.bracketed_paste ) && ( mouse_reporting_mode == x.mouse_reporting_mode )
            && ( mouse_focus_event == x.mouse_focus_event ) && ( mouse_alternate_scroll == x.mouse_alternate_scroll )
-           && ( mouse_encoding_mode == x.mouse_encoding_mode ) && hyperlink == x.hyperlink;
+           && ( mouse_encoding_mode == x.mouse_encoding_mode ) && ( cursor_shape == x.cursor_shape )
+           && hyperlink == x.hyperlink;
   }
 };
 
